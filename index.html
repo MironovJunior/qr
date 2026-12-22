@@ -38,6 +38,40 @@
     }
     h1 { margin: 0 0 8px; font-size: 24px; }
     p { margin: 0 0 20px; color: #7a6164; }
+    .lock-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    input[type="password"] {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 18px;
+      text-align: center;
+      letter-spacing: 0.25em;
+      border: 1.5px solid #e3cdc4;
+      border-radius: 12px;
+      box-sizing: border-box;
+      outline: none;
+    }
+    input[type="password"]:focus {
+      border-color: #c78882;
+    }
+    button {
+      background: #c78882;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .error {
+      color: #b03a2e;
+      font-size: 14px;
+      min-height: 20px;
+    }
     video {
       border-radius: 12px;
       background: #000;
@@ -56,17 +90,41 @@
       aspect-ratio: 16 / 9;
       object-fit: cover;
     }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="badge" id="step"></div>
-    <h1 id="title">Загрузка...</h1>
-    <p id="subtitle"></p>
-    <div id="player"></div>
+    <div id="lockScreen">
+      <div class="badge">Доступ по паролю</div>
+      <h1>Секретное поздравление</h1>
+      <p>Введите пароль, чтобы открыть видео</p>
+      <form class="lock-form" id="lockForm">
+        <input
+          type="password"
+          id="passwordInput"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="••••"
+          required
+        >
+        <button type="submit">Открыть</button>
+        <div class="error" id="errorMsg"></div>
+      </form>
+    </div>
+
+    <div id="contentScreen" class="hidden">
+      <div class="badge" id="step"></div>
+      <h1 id="title">Загрузка...</h1>
+      <p id="subtitle"></p>
+      <div id="player"></div>
+    </div>
   </div>
 
   <script>
+    const PASSCODE = "1504";
+    const STORAGE_KEY = "quest_unlocked_1504";
+
     const greetings = {
       "1": {
         step: "Видео 1 из 6",
@@ -112,18 +170,44 @@
       }
     };
 
-    const params = new URLSearchParams(window.location.search);
-    const id = params.get("id") || "1";
-    const data = greetings[id] || greetings["1"];
+    function renderVideo() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id") || "1";
+      const data = greetings[id] || greetings["1"];
 
-    document.title = data.title;
-    document.getElementById("step").textContent = data.step;
-    document.getElementById("title").textContent = data.title;
-    document.getElementById("subtitle").textContent = data.subtitle;
+      document.title = data.title;
+      document.getElementById("step").textContent = data.step;
+      document.getElementById("title").textContent = data.title;
+      document.getElementById("subtitle").textContent = data.subtitle;
 
-    const src = encodeURIComponent(data.file);
-    document.getElementById("player").innerHTML =
-      `<video class="${data.orientation}" src="${src}" controls playsinline preload="metadata"></video>`;
+      const src = encodeURIComponent(data.file);
+      document.getElementById("player").innerHTML =
+        `<video class="${data.orientation}" src="${src}" controls playsinline preload="metadata"></video>`;
+
+      document.getElementById("lockScreen").classList.add("hidden");
+      document.getElementById("contentScreen").classList.remove("hidden");
+    }
+
+    const form = document.getElementById("lockForm");
+    const input = document.getElementById("passwordInput");
+    const errorMsg = document.getElementById("errorMsg");
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (input.value.trim() === PASSCODE) {
+        sessionStorage.setItem(STORAGE_KEY, "1");
+        errorMsg.textContent = "";
+        renderVideo();
+      } else {
+        errorMsg.textContent = "Неверный пароль. Попробуйте ещё раз.";
+        input.value = "";
+        input.focus();
+      }
+    });
+
+    if (sessionStorage.getItem(STORAGE_KEY) === "1") {
+      renderVideo();
+    }
   </script>
 </body>
 </html>
